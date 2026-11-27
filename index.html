@@ -13,16 +13,18 @@ textarea{width:100%;height:90px}
 </style></head><body>
 <div id="app"></div>
 <script>
-const P=new URLSearchParams(location.search);const R=parseInt(P.get('r')||'0');
+const P=new URLSearchParams(location.search);
+let R=P.get('r');
+if(!R){try{R=localStorage.getItem('ms_id')}catch(e){} if(!R){R='u'+Array.from(crypto.getRandomValues(new Uint8Array(4))).map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('ms_id',R)}catch(e){}}}
+const SLOT=/^\d+$/.test(R)?parseInt(R):1+hash(R)%6;
 const KEY='motionstudy_r'+R;let items=[],order=[],ans={},pos=0,t0=0;
 function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY)||'{}');ans=s.ans||{};pos=s.pos||0}catch(e){}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify({ans,pos}))}catch(e){}}
 const $=h=>{document.getElementById('app').innerHTML=h};
 fetch('items.json').then(r=>r.json()).then(all=>{
-  if(!(R>=1&&R<=12)){$('<h1>Link problem</h1><p>Please open the exact link you were sent (it must end with ?r=1, ?r=2, ...).</p>');return}
   const tests=all.filter(i=>i.kind=='test'),catches=all.filter(i=>i.kind=='catch');
-  const mine=tests.filter((it,k)=>[(R-1)%6,R%6].includes(k%6));
+  const mine=tests.filter((it,k)=>[(SLOT-1)%6,SLOT%6].includes(k%6));
   let list=mine.concat(catches);
   list.sort((a,b)=>hash(a.id+'x'+R)-hash(b.id+'x'+R));
   items=list.map(it=>{const sFirst=hash(it.id+'o'+R)%2==0;return Object.assign({},it,{A:sFirst?'S':'C',B:sFirst?'C':'S'})});
